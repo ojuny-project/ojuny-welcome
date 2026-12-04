@@ -234,7 +234,11 @@
                 path = configuration.config.system.build.toplevel;
               }) systemOutputs;
           in
-          {
+          packageOutputs
+          // lib.mapAttrs' (
+            name: configuration: lib.nameValuePair "system-${name}" configuration.config.system.build.toplevel
+          ) systemOutputs
+          // {
             full = pkgs.linkFarm "ojuny-welcome-full" entries;
             checks = self.checks.x86_64-linux;
           };
