@@ -832,8 +832,16 @@ fn current_nixpkgs_channel(flake: &str) -> Option<String> {
 fn set_nixpkgs_channel(flake: &str, channel: &str) -> Result<(), String> {
     let path = format!("{flake}/flake.nix");
     let document = flake_inputs::load(&path)?;
+    let url = format!("github:NixOS/nixpkgs/{channel}");
+    if document
+        .inputs
+        .iter()
+        .any(|input| input.name == "nixpkgs" && input.url.as_deref() == Some(url.as_str()))
+    {
+        return Ok(());
+    }
     let mut input = flake_inputs::FlakeInput::new("nixpkgs");
-    input.url = Some(format!("github:NixOS/nixpkgs/{channel}"));
+    input.url = Some(url);
     let edits = document.edits_for_upsert(&input)?;
     edit::apply(&edits, flake)?;
     Ok(())
