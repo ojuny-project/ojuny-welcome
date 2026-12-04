@@ -203,18 +203,48 @@ mod tests {
     use super::*;
     use std::collections::HashSet;
 
-    #[test]
-    fn page_ids_are_unique() {
-        let mut ids = HashSet::new();
-        for page in PAGES {
-            assert!(ids.insert(page.id), "duplicate page id: {}", page.id);
-            if page.kind != PageKind::SettingsGui {
-                assert!(!page.controls.is_empty(), "page has no controls: {}", page.id);
-            }
-        }
+    fn spec(id: &str) -> &'static PageSpec {
+        page(id).unwrap()
     }
 
     #[test]
+    // INVENTORY: pages.1.1
+    fn page_spec_matches_monitors_identity() {
+        let page = spec("monitors");
+        assert_eq!(page.id, "monitors");
+        assert_eq!(page.title, "Monitors");
+        assert_eq!(page.kind, PageKind::Options);
+    }
+
+    #[test]
+    // INVENTORY: pages.1.2
+    fn page_spec_matches_monitors_subtitle() {
+        assert_eq!(
+            spec("monitors").subtitle,
+            "Arrange your displays and set their position."
+        );
+    }
+
+    #[test]
+    // INVENTORY: pages.1.3
+    fn page_spec_matches_monitors_icon() {
+        assert_eq!(
+            spec("monitors").icon,
+            "preferences-desktop-display-symbolic"
+        );
+    }
+
+    #[test]
+    // INVENTORY: pages.1.4
+    fn page_spec_matches_monitors_control() {
+        let page = spec("monitors");
+        assert_eq!(page.controls.len(), 1);
+        assert_eq!(page.controls[0].path, "services.nix-settings-gui.monitors");
+        assert_eq!(page.controls[0].group, "Monitors");
+    }
+
+    #[test]
+    // INVENTORY: pages.1.6
     fn page_lookup_finds_every_page() {
         for page in PAGES {
             assert!(self::page(page.id).is_some());
@@ -222,15 +252,665 @@ mod tests {
     }
 
     #[test]
-    fn monitors_control_uses_the_declared_option() {
-        let control = &page("monitors").unwrap().controls[0];
+    // INVENTORY: pages.2.1
+    fn page_spec_matches_audio_identity() {
+        let page = spec("audio");
+        assert_eq!(page.id, "audio");
+        assert_eq!(page.title, "Audio");
+        assert_eq!(page.kind, PageKind::Options);
+    }
+
+    #[test]
+    // INVENTORY: pages.2.2
+    fn page_spec_matches_audio_subtitle() {
         assert_eq!(
-            control.path, "services.nix-settings-gui.monitors",
-            "the monitors widget is bound by nix-settings-gui/docs/comment-syntax.md:385"
+            spec("audio").subtitle,
+            "Choose the PipeWire server settings."
         );
     }
 
     #[test]
+    // INVENTORY: pages.2.3
+    fn page_spec_matches_audio_icon() {
+        assert_eq!(spec("audio").icon, "audio-card-symbolic");
+    }
+
+    #[test]
+    // INVENTORY: pages.2.4
+    fn page_spec_matches_audio_controls() {
+        let paths: Vec<&str> = spec("audio")
+            .controls
+            .iter()
+            .map(|control| control.path)
+            .collect();
+        assert_eq!(
+            paths,
+            [
+                "ojuny.audio.enable",
+                "ojuny.audio.sampleRate",
+                "ojuny.audio.quantum",
+                "ojuny.audio.jack"
+            ]
+        );
+    }
+
+    #[test]
+    // INVENTORY: pages.2.5
+    fn page_spec_matches_audio_group() {
+        for control in spec("audio").controls {
+            assert_eq!(control.group, "Audio");
+        }
+    }
+
+    #[test]
+    // INVENTORY: pages.2.7
+    fn page_lookup_finds_audio() {
+        assert_eq!(spec("audio").id, "audio");
+    }
+
+    #[test]
+    // INVENTORY: pages.3.1
+    fn page_spec_matches_browser_identity() {
+        let page = spec("browser");
+        assert_eq!(page.id, "browser");
+        assert_eq!(page.title, "Browser");
+        assert_eq!(page.kind, PageKind::Options);
+    }
+
+    #[test]
+    // INVENTORY: pages.3.2
+    fn page_spec_matches_browser_subtitle() {
+        assert_eq!(spec("browser").subtitle, "Pick the default web browser.");
+    }
+
+    #[test]
+    // INVENTORY: pages.3.3
+    fn page_spec_matches_browser_icon() {
+        assert_eq!(spec("browser").icon, "web-browser-symbolic");
+    }
+
+    #[test]
+    // INVENTORY: pages.3.4
+    fn page_spec_matches_browser_control() {
+        let page = spec("browser");
+        assert_eq!(page.controls.len(), 1);
+        assert_eq!(page.controls[0].path, "ojuny.browser.selected");
+        assert_eq!(page.controls[0].group, "Browser");
+    }
+
+    #[test]
+    // INVENTORY: pages.3.6
+    fn page_lookup_finds_browser() {
+        assert_eq!(spec("browser").id, "browser");
+    }
+
+    #[test]
+    // INVENTORY: pages.4.1
+    fn page_spec_matches_layout_identity() {
+        let page = spec("layout");
+        assert_eq!(page.id, "layout");
+        assert_eq!(page.title, "Layout");
+        assert_eq!(page.kind, PageKind::Options);
+    }
+
+    #[test]
+    // INVENTORY: pages.4.2
+    fn page_spec_matches_layout_subtitle() {
+        assert_eq!(spec("layout").subtitle, "Choose the default window layout.");
+    }
+
+    #[test]
+    // INVENTORY: pages.4.3
+    fn page_spec_matches_layout_icon() {
+        assert_eq!(spec("layout").icon, "view-grid-symbolic");
+    }
+
+    #[test]
+    // INVENTORY: pages.4.4
+    fn page_spec_matches_layout_control() {
+        let page = spec("layout");
+        assert_eq!(page.controls.len(), 1);
+        assert_eq!(page.controls[0].path, "ojuny.workspaces.defaultLayout");
+        assert_eq!(page.controls[0].group, "Workspaces");
+    }
+
+    #[test]
+    // INVENTORY: pages.4.6
+    fn page_lookup_finds_layout() {
+        assert_eq!(spec("layout").id, "layout");
+    }
+
+    #[test]
+    // INVENTORY: pages.5.1
+    fn page_spec_matches_style_identity() {
+        let page = spec("style");
+        assert_eq!(page.id, "style");
+        assert_eq!(page.title, "UI config");
+        assert_eq!(page.kind, PageKind::Style);
+    }
+
+    #[test]
+    // INVENTORY: pages.5.2
+    fn page_spec_matches_style_subtitle() {
+        assert_eq!(
+            spec("style").subtitle,
+            "Pick a starting bar and dock layout."
+        );
+    }
+
+    #[test]
+    // INVENTORY: pages.5.3
+    fn page_spec_matches_style_icon() {
+        assert_eq!(spec("style").icon, "preferences-desktop-theme-symbolic");
+    }
+
+    #[test]
+    // INVENTORY: pages.5.4
+    fn page_spec_matches_style_controls() {
+        let paths: Vec<&str> = spec("style")
+            .controls
+            .iter()
+            .map(|control| control.path)
+            .collect();
+        assert_eq!(
+            paths,
+            [
+                "ojuny.dux.barPreset",
+                "desktop.ojuny.dux.dockConfigs.dock.enabled",
+                "desktop.ojuny.dux.settings.launcherStyle",
+                "desktop.ojuny.dux.settings.dankLauncherV2Size",
+                "ojuny.menu.toggleTarget"
+            ]
+        );
+    }
+
+    #[test]
+    // INVENTORY: pages.5.5
+    fn page_spec_matches_style_groups() {
+        let groups: Vec<&str> = spec("style")
+            .controls
+            .iter()
+            .map(|control| control.group)
+            .collect();
+        assert_eq!(groups, ["Bar", "Dock", "Launcher", "Launcher", "Menu"]);
+    }
+
+    #[test]
+    // INVENTORY: pages.6.1
+    fn page_spec_matches_appearance_identity() {
+        let page = spec("appearance");
+        assert_eq!(page.id, "appearance");
+        assert_eq!(page.title, "Appearance");
+        assert_eq!(page.kind, PageKind::Options);
+    }
+
+    #[test]
+    // INVENTORY: pages.6.2
+    fn page_spec_matches_appearance_subtitle() {
+        assert_eq!(
+            spec("appearance").subtitle,
+            "Choose the palette, fonts, and icon theme."
+        );
+    }
+
+    #[test]
+    // INVENTORY: pages.6.3
+    fn page_spec_matches_appearance_icon() {
+        assert_eq!(spec("appearance").icon, "preferences-desktop-font-symbolic");
+    }
+
+    #[test]
+    // INVENTORY: pages.6.4
+    fn page_spec_matches_appearance_controls() {
+        let paths: Vec<&str> = spec("appearance")
+            .controls
+            .iter()
+            .map(|control| control.path)
+            .collect();
+        assert_eq!(
+            paths,
+            [
+                "stylix.polarity",
+                "ojuny.style.palette",
+                "stylix.fonts.sansSerif.name",
+                "stylix.fonts.monospace.name",
+                "stylix.icons.dark",
+                "stylix.icons.light"
+            ]
+        );
+    }
+
+    #[test]
+    // INVENTORY: pages.6.5
+    fn page_spec_matches_appearance_groups() {
+        let groups: Vec<&str> = spec("appearance")
+            .controls
+            .iter()
+            .map(|control| control.group)
+            .collect();
+        assert_eq!(
+            groups,
+            ["Theme", "Theme", "Fonts", "Fonts", "Icons", "Icons"]
+        );
+    }
+
+    #[test]
+    // INVENTORY: pages.6.7
+    fn page_lookup_finds_appearance() {
+        assert_eq!(spec("appearance").id, "appearance");
+    }
+
+    #[test]
+    // INVENTORY: pages.7.1
+    fn page_spec_matches_settings_gui_identity() {
+        let page = spec("settings-gui");
+        assert_eq!(page.id, "settings-gui");
+        assert_eq!(page.title, "Settings GUI");
+        assert_eq!(page.kind, PageKind::SettingsGui);
+    }
+
+    #[test]
+    // INVENTORY: pages.7.2
+    fn page_spec_matches_settings_gui_subtitle() {
+        assert_eq!(
+            spec("settings-gui").subtitle,
+            "Choose how the settings window looks and behaves."
+        );
+    }
+
+    #[test]
+    // INVENTORY: pages.7.3
+    fn page_spec_matches_settings_gui_icon() {
+        assert_eq!(spec("settings-gui").icon, "preferences-system-symbolic");
+    }
+
+    #[test]
+    // INVENTORY: pages.7.4
+    fn page_spec_matches_settings_gui_has_no_controls() {
+        assert!(spec("settings-gui").controls.is_empty());
+    }
+
+    #[test]
+    // INVENTORY: pages.7.5
+    fn page_ids_are_unique() {
+        let mut ids = HashSet::new();
+        for page in PAGES {
+            assert!(ids.insert(page.id), "duplicate page id: {}", page.id);
+            if page.kind != PageKind::SettingsGui {
+                assert!(
+                    !page.controls.is_empty(),
+                    "page has no controls: {}",
+                    page.id
+                );
+            }
+        }
+    }
+
+    #[test]
+    // INVENTORY: pages.8.1
+    fn page_spec_matches_hardware_identity() {
+        let page = spec("hardware");
+        assert_eq!(page.id, "hardware");
+        assert_eq!(page.title, "Hardware");
+        assert_eq!(page.kind, PageKind::Hardware);
+    }
+
+    #[test]
+    // INVENTORY: pages.8.2
+    fn page_spec_matches_hardware_subtitle() {
+        assert_eq!(
+            spec("hardware").subtitle,
+            "Confirm the detected profile or choose one manually."
+        );
+    }
+
+    #[test]
+    // INVENTORY: pages.8.3
+    fn page_spec_matches_hardware_icon() {
+        assert_eq!(spec("hardware").icon, "computer-symbolic");
+    }
+
+    #[test]
+    // INVENTORY: pages.8.4
+    fn page_spec_matches_hardware_controls() {
+        let paths: Vec<&str> = spec("hardware")
+            .controls
+            .iter()
+            .map(|control| control.path)
+            .collect();
+        assert_eq!(paths, ["ojuny.hardware.profile", "ojuny.gpu"]);
+    }
+
+    #[test]
+    // INVENTORY: pages.8.5
+    fn page_spec_matches_hardware_groups() {
+        let groups: Vec<&str> = spec("hardware")
+            .controls
+            .iter()
+            .map(|control| control.group)
+            .collect();
+        assert_eq!(groups, ["Hardware profile", "Graphics override"]);
+    }
+
+    #[test]
+    // INVENTORY: pages.8.7
+    fn page_lookup_finds_hardware() {
+        assert_eq!(spec("hardware").id, "hardware");
+    }
+
+    #[test]
+    // INVENTORY: pages.9.1
+    fn page_spec_matches_boot_identity() {
+        let page = spec("boot");
+        assert_eq!(page.id, "boot");
+        assert_eq!(page.title, "Boot");
+        assert_eq!(page.kind, PageKind::Options);
+    }
+
+    #[test]
+    // INVENTORY: pages.9.2
+    fn page_spec_matches_boot_subtitle() {
+        assert_eq!(
+            spec("boot").subtitle,
+            "Configure multiboot support and the recovery UKI."
+        );
+    }
+
+    #[test]
+    // INVENTORY: pages.9.3
+    fn page_spec_matches_boot_icon() {
+        assert_eq!(spec("boot").icon, "system-reboot-symbolic");
+    }
+
+    #[test]
+    // INVENTORY: pages.9.4
+    fn page_spec_matches_boot_controls() {
+        let page = spec("boot");
+        let paths: Vec<&str> = page.controls.iter().map(|control| control.path).collect();
+        assert_eq!(paths, ["ojuny.multiboot.enable", "ojuny.recovery.enable"]);
+        for control in page.controls {
+            assert_eq!(control.group, "Boot entries");
+        }
+    }
+
+    #[test]
+    // INVENTORY: pages.10.1
+    fn page_spec_matches_apps_identity() {
+        let page = spec("apps");
+        assert_eq!(page.id, "apps");
+        assert_eq!(page.title, "Applications");
+        assert_eq!(page.kind, PageKind::Options);
+    }
+
+    #[test]
+    // INVENTORY: pages.10.2
+    fn page_spec_matches_apps_subtitle() {
+        assert_eq!(
+            spec("apps").subtitle,
+            "Enable the applications you want on first boot."
+        );
+    }
+
+    #[test]
+    // INVENTORY: pages.10.3
+    fn page_spec_matches_apps_icon() {
+        assert_eq!(spec("apps").icon, "system-software-install-symbolic");
+    }
+
+    #[test]
+    // INVENTORY: pages.10.4
+    fn page_spec_matches_apps_controls() {
+        let paths: Vec<&str> = spec("apps")
+            .controls
+            .iter()
+            .map(|control| control.path)
+            .collect();
+        assert_eq!(
+            paths,
+            [
+                "programs.steam.enable",
+                "ojuny.apps.vesktop.enable",
+                "ojuny.apps.office.enable",
+                "ojuny.apps.office.craftAll",
+                "ojuny.apps.obsidian.enable",
+                "ojuny.apps.multimedia.obs",
+                "ojuny.apps.multimedia.gimp",
+                "ojuny.apps.multimedia.kdenlive"
+            ]
+        );
+    }
+
+    #[test]
+    // INVENTORY: pages.10.5
+    fn page_spec_matches_apps_group() {
+        for control in spec("apps").controls {
+            assert_eq!(control.group, "Applications");
+        }
+    }
+
+    #[test]
+    // INVENTORY: pages.10.7
+    fn page_lookup_finds_apps() {
+        assert_eq!(spec("apps").id, "apps");
+    }
+
+    #[test]
+    // INVENTORY: pages.11.1
+    fn page_spec_matches_sources_identity() {
+        let page = spec("sources");
+        assert_eq!(page.id, "sources");
+        assert_eq!(page.title, "Sources");
+        assert_eq!(page.kind, PageKind::Sources);
+    }
+
+    #[test]
+    // INVENTORY: pages.11.2
+    fn page_spec_matches_sources_subtitle() {
+        assert_eq!(
+            spec("sources").subtitle,
+            "Pick the nixpkgs channel and how Ojuny tools are built."
+        );
+    }
+
+    #[test]
+    // INVENTORY: pages.11.3
+    fn page_spec_matches_sources_icon() {
+        assert_eq!(spec("sources").icon, "folder-download-symbolic");
+    }
+
+    #[test]
+    // INVENTORY: pages.11.4
+    fn page_spec_matches_sources_controls() {
+        let page = spec("sources");
+        let paths: Vec<&str> = page.controls.iter().map(|control| control.path).collect();
+        assert_eq!(paths, ["ojuny.binaries.mode", "ojuny.manual.source"]);
+        let groups: Vec<&str> = page.controls.iter().map(|control| control.group).collect();
+        assert_eq!(groups, ["Tool sources", "Manual"]);
+    }
+
+    #[test]
+    // INVENTORY: sources.2.1
+    fn page_spec_matches_sources_tool_mode() {
+        let control = spec("sources").controls[0];
+        assert_eq!(control.path, "ojuny.binaries.mode");
+        assert_eq!(control.group, "Tool sources");
+    }
+
+    #[test]
+    // INVENTORY: sources.2.2
+    fn page_spec_matches_sources_manual() {
+        let control = spec("sources").controls[1];
+        assert_eq!(control.path, "ojuny.manual.source");
+        assert_eq!(control.group, "Manual");
+    }
+
+    #[test]
+    // INVENTORY: pages.12.1
+    fn page_spec_matches_nix_identity() {
+        let page = spec("nix");
+        assert_eq!(page.id, "nix");
+        assert_eq!(page.title, "Nix settings");
+        assert_eq!(page.kind, PageKind::Options);
+    }
+
+    #[test]
+    // INVENTORY: pages.12.2
+    fn page_spec_matches_nix_subtitle() {
+        assert_eq!(spec("nix").subtitle, "Set the first-boot Nix defaults.");
+    }
+
+    #[test]
+    // INVENTORY: pages.12.3
+    fn page_spec_matches_nix_icon() {
+        assert_eq!(spec("nix").icon, "nix-snowflake-symbolic");
+    }
+
+    #[test]
+    // INVENTORY: pages.12.4
+    fn page_spec_matches_nix_controls() {
+        let paths: Vec<&str> = spec("nix")
+            .controls
+            .iter()
+            .map(|control| control.path)
+            .collect();
+        assert_eq!(
+            paths,
+            [
+                "nixpkgs.config.allowUnfree",
+                "nix.settings.auto-optimise-store",
+                "nix.gc.automatic",
+                "nix.settings.max-jobs"
+            ]
+        );
+    }
+
+    #[test]
+    // INVENTORY: pages.12.5
+    fn page_spec_matches_nix_groups() {
+        let groups: Vec<&str> = spec("nix")
+            .controls
+            .iter()
+            .map(|control| control.group)
+            .collect();
+        assert_eq!(groups, ["Packages", "Store", "Garbage collection", "Build"]);
+    }
+
+    #[test]
+    // INVENTORY: pages.12.7
+    fn page_lookup_finds_nix() {
+        assert_eq!(spec("nix").id, "nix");
+    }
+
+    #[test]
+    // INVENTORY: pages.13.1
+    fn page_spec_matches_compatibility_identity() {
+        let page = spec("compatibility");
+        assert_eq!(page.id, "compatibility");
+        assert_eq!(page.title, "App compatibility");
+        assert_eq!(page.kind, PageKind::Options);
+    }
+
+    #[test]
+    // INVENTORY: pages.13.2
+    fn page_spec_matches_compatibility_subtitle() {
+        assert_eq!(
+            spec("compatibility").subtitle,
+            "Enable AppImage and Windows file support."
+        );
+    }
+
+    #[test]
+    // INVENTORY: pages.13.3
+    fn page_spec_matches_compatibility_icon() {
+        assert_eq!(spec("compatibility").icon, "application-x-executable");
+    }
+
+    #[test]
+    // INVENTORY: pages.13.4
+    fn page_spec_matches_compatibility_controls() {
+        let page = spec("compatibility");
+        let paths: Vec<&str> = page.controls.iter().map(|control| control.path).collect();
+        assert_eq!(paths, ["ojuny.appimage.enable", "ojuny.raven.enable"]);
+        let groups: Vec<&str> = page.controls.iter().map(|control| control.group).collect();
+        assert_eq!(groups, ["AppImage", "Windows applications"]);
+    }
+
+    #[test]
+    // INVENTORY: pages.13.6
+    fn page_lookup_finds_compatibility() {
+        assert_eq!(spec("compatibility").id, "compatibility");
+    }
+
+    #[test]
+    // INVENTORY: pages.14.1
+    fn page_spec_matches_patches_identity() {
+        let page = spec("patches");
+        assert_eq!(page.id, "patches");
+        assert_eq!(page.title, "Patches");
+        assert_eq!(page.kind, PageKind::Options);
+    }
+
+    #[test]
+    // INVENTORY: pages.14.2
+    fn page_spec_matches_patches_subtitle() {
+        assert_eq!(
+            spec("patches").subtitle,
+            "Enable the patches included with the template."
+        );
+    }
+
+    #[test]
+    // INVENTORY: pages.14.3
+    fn page_spec_matches_patches_icon() {
+        assert_eq!(spec("patches").icon, "applications-system-symbolic");
+    }
+
+    #[test]
+    // INVENTORY: pages.14.4
+    fn page_spec_matches_patches_controls() {
+        let paths: Vec<&str> = spec("patches")
+            .controls
+            .iter()
+            .map(|control| control.path)
+            .collect();
+        assert_eq!(
+            paths,
+            [
+                "ojuny.patches",
+                "ojuny.patch.development.enable",
+                "ojuny.patch.docker.enable",
+                "ojuny.patch.flatpak.enable",
+                "ojuny.patch.nixshell.enable",
+                "ojuny.patch.remoteDesktop.enable",
+                "ojuny.patch.virt.enable"
+            ]
+        );
+    }
+
+    #[test]
+    // INVENTORY: pages.14.5
+    fn page_spec_matches_patches_groups() {
+        let groups: Vec<&str> = spec("patches")
+            .controls
+            .iter()
+            .map(|control| control.group)
+            .collect();
+        assert_eq!(
+            groups,
+            [
+                "Patches engine",
+                "Patches",
+                "Patches",
+                "Patches",
+                "Patches",
+                "Patches",
+                "Patches"
+            ]
+        );
+    }
+
+    #[test]
+    // INVENTORY: pages.14.7
     fn control_paths_are_not_generated_values() {
         for page in PAGES {
             for control in page.controls {
@@ -243,5 +923,27 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    // INVENTORY: hardware.1.1
+    fn page_spec_matches_hardware_profile() {
+        let control = spec("hardware").controls[0];
+        assert_eq!(control.path, "ojuny.hardware.profile");
+        assert_eq!(control.group, "Hardware profile");
+    }
+
+    #[test]
+    // INVENTORY: hardware.1.2
+    fn page_spec_matches_hardware_gpu() {
+        let control = spec("hardware").controls[1];
+        assert_eq!(control.path, "ojuny.gpu");
+        assert_eq!(control.group, "Graphics override");
+    }
+
+    #[test]
+    // INVENTORY: hardware.1.4
+    fn page_spec_matches_hardware_control_count() {
+        assert_eq!(spec("hardware").controls.len(), 2);
     }
 }

@@ -34,10 +34,7 @@
         {
           system,
           tag ? (
-            if binaryInfo == null then
-              throw "ojuny-welcome: binary-url.json is missing"
-            else
-              binaryInfo.latest
+            if binaryInfo == null then throw "ojuny-welcome: binary-url.json is missing" else binaryInfo.latest
           ),
           package ? "ojuny-welcome",
         }:
@@ -168,10 +165,34 @@
           }/bin/ci";
         };
 
-        checks.default = pkgs.runCommand "check-ojuny-welcome" { } ''
-          echo ${package} >/dev/null
-          touch $out
-        '';
+        checks = {
+          default = pkgs.runCommand "check-ojuny-welcome" { } ''
+            echo ${package} >/dev/null
+            touch $out
+          '';
+
+          hydra-jobs =
+            assert builtins.attrNames self.hydraJobs == [ "x86_64-linux" ];
+            assert self.hydraJobs.x86_64-linux ? full;
+            pkgs.runCommand "check-hydra-jobs" { } ''
+              touch $out
+            '';
+        }
+        // import ./tests/light-nix.nix {
+          inherit
+            self
+            pkgs
+            lib
+            nixpkgs
+            system
+            package
+            src
+            binaryInfo
+            ;
+        }
+        // import ./tests/heavy-nix.nix {
+          inherit self pkgs;
+        };
 
         devShells.default = pkgs.mkShell {
           nativeBuildInputs = with pkgs; [
@@ -194,7 +215,12 @@
       }
     )
     // {
-      hydraJobs = self.checks;
+      hydraJobs = {
+        x86_64-linux = {
+          full = self.packages.x86_64-linux.default;
+          checks = self.checks.x86_64-linux;
+        };
+      };
       lib.mkBinary = mkBinary;
       nixosModules.default = import ./modules/nixos.nix self;
       nixosModules.ojuny-welcome = import ./modules/nixos.nix self;
