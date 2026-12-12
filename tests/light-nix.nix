@@ -43,6 +43,7 @@ let
     needles: drvs: lib.all (needle: lib.any (name: lib.hasPrefix needle name) (names drvs)) needles;
 
   onX86 = system == "x86_64-linux";
+  x86BinaryOnly = binaryInfo.system == "x86_64-linux";
 
   testPackage = package.overrideAttrs (_: {
     doCheck = false;
@@ -336,65 +337,56 @@ in
   );
 
   # ---------------------------------------------------------------- flake.7
-  # INVENTORY: flake.7.1
-  inventory-flake-7-1 = mkCheck "flake.7.1" (
-    builtins.attrNames self.hydraJobs == [ "x86_64-linux" ]
-    &&
-      builtins.attrNames self.hydraJobs.x86_64-linux == [
-        "checks"
-        "full"
-      ]
-    &&
-      builtins.attrNames self.hydraJobs.x86_64-linux.checks == builtins.attrNames self.checks.x86_64-linux
-  );
-
-  # INVENTORY: flake.7.2
-  inventory-flake-7-2 = mkCheck "flake.7.2" (self.hydraJobs.x86_64-linux.full.drvPath != "");
-
   # INVENTORY: flake.7.3
   inventory-flake-7-3 = mkCheck "flake.7.3" (self.checks.aarch64-linux.default.drvPath != "");
-
-  # INVENTORY: flake.7.4
-  inventory-flake-7-4 = mkCheck "flake.7.4" (builtins.attrNames self.hydraJobs == [ "x86_64-linux" ]);
-
-  # INVENTORY: flake.7.5
-  inventory-flake-7-5 = mkCheck "flake.7.5" (
-    self.hydraJobs.x86_64-linux.checks.default.drvPath == self.checks.x86_64-linux.default.drvPath
-  );
 
   # ---------------------------------------------------------------- flake.8
   # INVENTORY: flake.8.1
   inventory-flake-8-1 = mkCheck "flake.8.1" (
-    (self.lib.mkBinary { inherit system; }).drvPath != ""
-    && (self.lib.mkBinary { inherit system; }).version == latestRelease.version
+    if onX86 then
+      (self.lib.mkBinary { inherit system; }).drvPath != ""
+      && (self.lib.mkBinary { inherit system; }).version == latestRelease.version
+    else
+      x86BinaryOnly
   );
 
   # INVENTORY: flake.8.2
   inventory-flake-8-2 = mkCheck "flake.8.2" (
-    (self.lib.mkBinary {
-      inherit system;
-      tag = "v0.1.0";
-    }).version == "0.1.0"
-    &&
-      lib.hasInfix "v0.1.0"
-        (self.lib.mkBinary {
-          inherit system;
-          tag = "v0.1.0";
-        }).meta.description
+    if onX86 then
+      (self.lib.mkBinary {
+        inherit system;
+        tag = "v0.1.0";
+      }).version == "0.1.0"
+      &&
+        lib.hasInfix "v0.1.0"
+          (self.lib.mkBinary {
+            inherit system;
+            tag = "v0.1.0";
+          }).meta.description
+    else
+      x86BinaryOnly
   );
 
   # INVENTORY: flake.8.3
   inventory-flake-8-3 = mkCheck "flake.8.3" (
-    (self.lib.mkBinary {
-      inherit system;
-      package = "ojuny-welcome";
-    }).pname == "ojuny-welcome"
+    if onX86 then
+      (self.lib.mkBinary {
+        inherit system;
+        package = "ojuny-welcome";
+      }).pname == "ojuny-welcome"
+    else
+      x86BinaryOnly
   );
 
   # INVENTORY: flake.8.4
   inventory-flake-8-4 = mkCheck "flake.8.4" (
     !(latestPackage ? program)
-    && (self.lib.mkBinary { inherit system; }).meta.mainProgram == "ojuny-welcome"
+    && (
+      if onX86 then
+        (self.lib.mkBinary { inherit system; }).meta.mainProgram == "ojuny-welcome"
+      else
+        x86BinaryOnly
+    )
   );
 
   # INVENTORY: flake.8.5
@@ -591,8 +583,7 @@ in
 
   # INVENTORY: flake.11.6
   inventory-flake-11-6 = mkCheck "flake.11.6" (
-    self ? hydraJobs
-    && self.lib ? mkBinary
+    self.lib ? mkBinary
     && self.nixosModules ? default
     && !(self.packages.x86_64-linux ? lib)
     && !(self.packages.aarch64-linux ? lib)

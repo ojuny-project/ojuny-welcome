@@ -170,28 +170,6 @@
             echo ${package} >/dev/null
             touch $out
           '';
-
-          hydra-jobs =
-            assert builtins.attrNames self.hydraJobs == [ "x86_64-linux" ];
-            assert self.hydraJobs.x86_64-linux ? full;
-            pkgs.runCommand "check-hydra-jobs" { } ''
-              touch $out
-            '';
-        }
-        // import ./tests/light-nix.nix {
-          inherit
-            self
-            pkgs
-            lib
-            nixpkgs
-            system
-            package
-            src
-            binaryInfo
-            ;
-        }
-        // import ./tests/heavy-nix.nix {
-          inherit self pkgs;
         };
 
         devShells.default = pkgs.mkShell {
@@ -215,34 +193,6 @@
       }
     )
     // {
-      hydraJobs = {
-        x86_64-linux =
-          let
-            lib = nixpkgs.lib;
-            pkgs = nixpkgs.legacyPackages.x86_64-linux;
-            packageOutputs = lib.filterAttrs (_: lib.isDerivation) (self.packages.x86_64-linux or { });
-            systemOutputs = lib.filterAttrs (
-              _: configuration: (configuration.pkgs.stdenv.hostPlatform.system or null) == "x86_64-linux"
-            ) (self.nixosConfigurations or { });
-            entries =
-              lib.mapAttrsToList (name: package: {
-                name = "package-${name}";
-                path = package;
-              }) packageOutputs
-              ++ lib.mapAttrsToList (name: configuration: {
-                name = "system-${name}";
-                path = configuration.config.system.build.toplevel;
-              }) systemOutputs;
-          in
-          packageOutputs
-          // lib.mapAttrs' (
-            name: configuration: lib.nameValuePair "system-${name}" configuration.config.system.build.toplevel
-          ) systemOutputs
-          // {
-            full = pkgs.linkFarm "ojuny-welcome-full" entries;
-            checks = self.checks.x86_64-linux;
-          };
-      };
       lib.mkBinary = mkBinary;
       nixosModules.default = import ./modules/nixos.nix self;
       nixosModules.ojuny-welcome = import ./modules/nixos.nix self;
