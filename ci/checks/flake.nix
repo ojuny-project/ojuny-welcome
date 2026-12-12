@@ -9,7 +9,6 @@
     let
       systems = [
         "x86_64-linux"
-        "aarch64-linux"
       ];
 
       binaryInfo = builtins.fromJSON (builtins.readFile ../../binary-url.json);
