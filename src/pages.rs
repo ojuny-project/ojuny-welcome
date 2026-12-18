@@ -134,7 +134,7 @@ pub static PAGES: &[PageSpec] = &[
             control("programs.steam.enable", "Applications"),
             control("ojuny.apps.vesktop.enable", "Applications"),
             control("ojuny.apps.office.enable", "Applications"),
-            control("ojuny.apps.office.craftAll", "Applications"),
+            control("programs.craftapps.apps", "Applications"),
             control("ojuny.apps.obsidian.enable", "Applications"),
             control("ojuny.apps.multimedia.obs", "Applications"),
             control("ojuny.apps.multimedia.gimp", "Applications"),
@@ -162,7 +162,7 @@ pub static PAGES: &[PageSpec] = &[
             control("nixpkgs.config.allowUnfree", "Packages"),
             control("nix.settings.auto-optimise-store", "Store"),
             control("nix.gc.automatic", "Garbage collection"),
-            control("nix.settings.max-jobs", "Build"),
+            control("ojuny.nix.maxJobs", "Build"),
         ],
     },
     PageSpec {
@@ -173,7 +173,7 @@ pub static PAGES: &[PageSpec] = &[
         kind: PageKind::Options,
         controls: &[
             control("ojuny.appimage.enable", "AppImage"),
-            control("ojuny.raven.enable", "Windows applications"),
+            control("ojuny.windows.engine", "Windows applications"),
         ],
     },
     PageSpec {
@@ -671,7 +671,7 @@ mod tests {
                 "programs.steam.enable",
                 "ojuny.apps.vesktop.enable",
                 "ojuny.apps.office.enable",
-                "ojuny.apps.office.craftAll",
+                "programs.craftapps.apps",
                 "ojuny.apps.obsidian.enable",
                 "ojuny.apps.multimedia.obs",
                 "ojuny.apps.multimedia.gimp",
@@ -779,7 +779,7 @@ mod tests {
                 "nixpkgs.config.allowUnfree",
                 "nix.settings.auto-optimise-store",
                 "nix.gc.automatic",
-                "nix.settings.max-jobs"
+                "ojuny.nix.maxJobs"
             ]
         );
     }
@@ -830,7 +830,7 @@ mod tests {
     fn page_spec_matches_compatibility_controls() {
         let page = spec("compatibility");
         let paths: Vec<&str> = page.controls.iter().map(|control| control.path).collect();
-        assert_eq!(paths, ["ojuny.appimage.enable", "ojuny.raven.enable"]);
+        assert_eq!(paths, ["ojuny.appimage.enable", "ojuny.windows.engine"]);
         let groups: Vec<&str> = page.controls.iter().map(|control| control.group).collect();
         assert_eq!(groups, ["AppImage", "Windows applications"]);
     }

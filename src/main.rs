@@ -36,9 +36,16 @@ fn dock_enabled_record(records: &RecordMap) -> Option<Record> {
     let mut enabled = scan::scan_value(&parent.value)
         .into_iter()
         .find(|record| record.path() == "enabled")?;
+    enabled.segments = "desktop.ojuny.dux.dockConfigs.dock.enabled"
+        .split('.')
+        .map(str::to_string)
+        .collect();
     enabled.file = parent.file.clone();
     enabled.byte_start += parent.byte_start;
     enabled.byte_end += parent.byte_start;
+    if let Some((start, end)) = enabled.comment_span {
+        enabled.comment_span = Some((start + parent.byte_start, end + parent.byte_start));
+    }
     Some(enabled)
 }
 
@@ -1228,6 +1235,13 @@ mod tests {
         );
         apply_dock_enabled(&mut records);
         assert!(records.contains_key("desktop.ojuny.dux.dockConfigs.dock.enabled"));
+        let derived = records
+            .get("desktop.ojuny.dux.dockConfigs.dock.enabled")
+            .unwrap();
+        assert_eq!(
+            record_path(derived),
+            "desktop.ojuny.dux.dockConfigs.dock.enabled"
+        );
     }
 
     #[test]
