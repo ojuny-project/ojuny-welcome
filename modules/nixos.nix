@@ -19,6 +19,9 @@ in {
 
   config = mkIf cfg.enable {
     environment.systemPackages = [cfg.package];
-    environment.etc."xdg/autostart/ojuny-welcome.desktop".source = ../ojuny-welcome.desktop;
+    environment.etc."xdg/autostart/ojuny-welcome.desktop" = {
+      source = ../ojuny-welcome.desktop;
+      mode = "0644";
+    };
   };
 }
