@@ -609,11 +609,11 @@ fn finish(wizard: &Rc<Wizard>, sidebar: &gtk::ListBox, next: &gtk::Button) {
 fn resolve_rebuild_command(
     gui: Option<&NixSettingsGuiConfig>,
     config: &WelcomeConfig,
-    flake: &str,
+    _flake: &str,
 ) -> String {
     gui.and_then(|gui| gui.rebuild_command.clone())
         .or_else(|| config.rebuild_command.clone())
-        .unwrap_or_else(|| format!("sudo nixos-rebuild switch --flake {flake}#$(hostname)"))
+        .unwrap_or_else(|| "sudo ojuny rebuild".to_string())
 }
 
 fn resolve_terminal_command(gui: Option<&NixSettingsGuiConfig>, config: &WelcomeConfig) -> String {
@@ -1597,7 +1597,7 @@ mod tests {
         let config = WelcomeConfig::default();
         assert_eq!(
             resolve_rebuild_command(None, &config, "/repo"),
-            "sudo nixos-rebuild switch --flake /repo#$(hostname)"
+            "sudo ojuny rebuild"
         );
     }
 
