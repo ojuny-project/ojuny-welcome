@@ -1603,10 +1603,10 @@ mod tests {
 
     #[test]
     // INVENTORY: rebuild.1.4
-    fn rebuild_command_default_interpolates_the_flake() {
+    fn rebuild_command_default_does_not_interpolate_the_flake() {
         let config = WelcomeConfig::default();
         let command = resolve_rebuild_command(None, &config, "/tmp/flake");
-        assert!(command.contains("/tmp/flake#$(hostname)"));
+        assert_eq!(command, "sudo ojuny rebuild");
     }
 
     #[test]
