@@ -6,7 +6,10 @@ welcome menu for ojuny with initial setup flow
 
 The first implementation provides the fixed first-boot page list, a GTK wizard
 shell, completion state, and a next-steps window. It links the nix-settings-gui
-engine and widget library.
+engine and widget library, so the Monitors page includes the physical monitor
+identify windows, the Layout page includes the animated layout preview that adds
+windows over time, and the bar preset control includes the line-art bar preset
+preview.
 
 ## Pages
 

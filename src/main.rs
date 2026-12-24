@@ -313,6 +313,7 @@ fn build_window(
                     | Editor::Submodule { .. }
                     | Editor::HorizontalSubmodule { .. }
                     | Editor::Monitors { .. }
+                    | Editor::PreviewDropdown { .. }
                     | Editor::Slider(_)
                     | Editor::Theme { .. }
                     | Editor::StyleChoice { .. }
@@ -783,15 +784,31 @@ fn dropdown_value(choice: &str) -> &str {
     choice.trim_matches('"')
 }
 
-fn set_dropdown(editor: &Editor, value: &str) {
-    if let Editor::Dropdown { combo, choices } = editor {
-        if let Some(index) = choices
-            .iter()
-            .position(|choice| dropdown_value(choice) == value)
-        {
-            combo.set_selected(index as u32);
-        }
+fn dropdown_editor(editor: &Editor) -> Option<(&gtk::DropDown, &[String])> {
+    match editor {
+        Editor::Dropdown { combo, choices }
+        | Editor::PreviewDropdown { combo, choices, .. } => Some((combo, choices.as_slice())),
+        _ => None,
     }
+}
+
+fn set_dropdown(editor: &Editor, value: &str) {
+    let Some((combo, choices)) = dropdown_editor(editor) else {
+        return;
+    };
+    if let Some(index) = choices
+        .iter()
+        .position(|choice| dropdown_value(choice) == value)
+    {
+        combo.set_selected(index as u32);
+    }
+}
+
+fn editor_selected_choice(editor: &Editor) -> Option<String> {
+    let (combo, choices) = dropdown_editor(editor)?;
+    choices
+        .get(combo.selected() as usize)
+        .map(|choice| dropdown_value(choice).to_string())
 }
 
 fn current_style_index(editors: &[(String, Editor)]) -> usize {
@@ -799,11 +816,7 @@ fn current_style_index(editors: &[(String, Editor)]) -> usize {
     let mut dock = false;
     for (path, editor) in editors {
         if path == "ojuny.dux.barPreset" {
-            if let Editor::Dropdown { combo, choices } = editor {
-                if let Some(choice) = choices.get(combo.selected() as usize) {
-                    bar = Some(choice.trim_matches('"').to_string());
-                }
-            }
+            bar = editor_selected_choice(editor);
         } else if path == "desktop.ojuny.dux.dockConfigs.dock.enabled" {
             if let Editor::Switch(switch) = editor {
                 dock = switch.is_active();
@@ -1052,6 +1065,110 @@ mod tests {
             paths.iter().any(|path| path == control.path),
             "{} must be an annotated option in the template (nix-settings-gui/docs/comment-syntax.md:385)",
             control.path
+        );
+    }
+
+    #[test]
+    fn monitors_layout_and_bar_preset_use_preview_widgets_in_template() {
+        let Some(template) = std::env::var_os("OJUNY_TEMPLATE") else {
+            return;
+        };
+        let template = template.to_string_lossy();
+        let scanned = scan::scan_root(&template).expect("scan template");
+        let records = index_records(&scanned.menus);
+        let monitors = records
+            .get("services.nix-settings-gui.monitors")
+            .expect("monitors control");
+        assert_eq!(
+            monitors.spec.widget,
+            Some(nix_settings_gui::dsl::WidgetKind::Monitors)
+        );
+        let layout = records
+            .get("ojuny.workspaces.defaultLayout")
+            .expect("layout control");
+        assert_eq!(
+            layout.spec.widget,
+            Some(nix_settings_gui::dsl::WidgetKind::Layout)
+        );
+        let bar = records
+            .get("ojuny.dux.barPreset")
+            .expect("bar preset control");
+        assert_eq!(
+            bar.spec.widget,
+            Some(nix_settings_gui::dsl::WidgetKind::BarPresets)
+        );
+    }
+
+    #[test]
+    fn template_controls_build_the_shared_preview_widgets() {
+        let Some(template) = std::env::var_os("OJUNY_TEMPLATE") else {
+            return;
+        };
+        if gtk::init().is_err() {
+            return;
+        }
+        let template = template.to_string_lossy();
+        let scanned = scan::scan_root(&template).expect("scan template");
+        let records = index_records(&scanned.menus);
+        let context = control_context(&template, &records);
+        let monitors = build(
+            records
+                .get("services.nix-settings-gui.monitors")
+                .expect("monitors control"),
+            None,
+            &context,
+        );
+        assert!(matches!(monitors, Editor::Monitors { .. }));
+        let layout = build(
+            records
+                .get("ojuny.workspaces.defaultLayout")
+                .expect("layout control"),
+            None,
+            &context,
+        );
+        assert!(matches!(layout, Editor::PreviewDropdown { .. }));
+        let bar = build(
+            records
+                .get("ojuny.dux.barPreset")
+                .expect("bar preset control"),
+            None,
+            &context,
+        );
+        assert!(matches!(bar, Editor::PreviewDropdown { .. }));
+    }
+
+    #[test]
+    fn preview_dropdown_style_sync_matches_regular_dropdown() {
+        if gtk::init().is_err() {
+            return;
+        }
+        let choices = vec!["\"taskbar\"".to_string(), "\"default\"".to_string()];
+        let combo = gtk::DropDown::from_strings(&["taskbar", "default"]);
+        combo.set_selected(1);
+        let editor = Editor::PreviewDropdown {
+            root: gtk::Box::new(gtk::Orientation::Vertical, 0),
+            combo,
+            choices: choices.clone(),
+        };
+        assert_eq!(editor_selected_choice(&editor).as_deref(), Some("default"));
+        set_dropdown(&editor, "taskbar");
+        assert_eq!(editor_selected_choice(&editor).as_deref(), Some("taskbar"));
+        assert_eq!(
+            current_style_index(&[("ojuny.dux.barPreset".to_string(), editor)]),
+            0
+        );
+
+        let combo = gtk::DropDown::from_strings(&["taskbar", "default"]);
+        combo.set_selected(1);
+        let dropdown = Editor::Dropdown { combo, choices };
+        assert_eq!(
+            editor_selected_choice(&dropdown).as_deref(),
+            Some("default")
+        );
+        set_dropdown(&dropdown, "taskbar");
+        assert_eq!(
+            editor_selected_choice(&dropdown).as_deref(),
+            Some("taskbar")
         );
     }
 
