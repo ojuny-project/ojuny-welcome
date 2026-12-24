@@ -43,11 +43,11 @@
         "tinted-theming": "tinted-theming"
       },
       "locked": {
-        "lastModified": 1797940213,
-        "narHash": "sha256-EYSJZCWpUL9JtaUlZIldLk27m5u5H1OpVVSnr7hvQMA=",
+        "lastModified": 1798117866,
+        "narHash": "sha256-HZN7/WNUFKHRsVFBTR0nrP3ecDPXrSI2IahJJXVtJfE=",
         "owner": "ojuny-project",
         "repo": "nix-settings-gui",
-        "rev": "be3f5ea0d597109d61d8a13ce0e69755ec0cc2cd",
+        "rev": "5f0131d6a1d68082fa8cb3a83a8f1941f32dfc49",
         "type": "github"
       },
       "original": {
